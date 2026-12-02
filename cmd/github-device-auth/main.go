@@ -19,11 +19,21 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: github-device-auth <device|poll|refresh> ...")
+		return fmt.Errorf("usage: github-device-auth <login|device|poll|refresh> ...")
 	}
 	var value any
 	var err error
 	switch args[0] {
+	case "login":
+		if len(args) != 2 {
+			return fmt.Errorf("usage: github-device-auth login <client-id>")
+		}
+		device, requestErr := deviceauth.RequestDeviceCode(ctx, args[1])
+		if requestErr != nil {
+			return requestErr
+		}
+		fmt.Fprintf(os.Stderr, "DEVICE AUTHORIZATION URL: %s\nDEVICE AUTHORIZATION CODE: %s\n", device.VerificationURI, device.UserCode)
+		value, err = deviceauth.PollForToken(ctx, args[1], device.DeviceCode, time.Duration(device.Interval)*time.Second)
 	case "device":
 		if len(args) != 2 {
 			return fmt.Errorf("usage: github-device-auth device <client-id>")
