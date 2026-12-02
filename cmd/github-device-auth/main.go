@@ -19,14 +19,14 @@ func main() {
 
 func run(ctx context.Context, args []string) error {
 	if len(args) == 0 {
-		return fmt.Errorf("usage: github-device-auth <login|device|poll|refresh> ...")
+		return fmt.Errorf("usage: github-device-auth <device|refresh> ...")
 	}
 	var value any
 	var err error
 	switch args[0] {
-	case "login":
+	case "device":
 		if len(args) != 2 {
-			return fmt.Errorf("usage: github-device-auth login <client-id>")
+			return fmt.Errorf("usage: github-device-auth device <client-id>")
 		}
 		device, requestErr := deviceauth.RequestDeviceCode(ctx, args[1])
 		if requestErr != nil {
@@ -34,25 +34,11 @@ func run(ctx context.Context, args []string) error {
 		}
 		fmt.Fprintf(os.Stderr, "DEVICE AUTHORIZATION URL: %s\nDEVICE AUTHORIZATION CODE: %s\n", device.VerificationURI, device.UserCode)
 		value, err = deviceauth.PollForToken(ctx, args[1], device.DeviceCode, time.Duration(device.Interval)*time.Second)
-	case "device":
-		if len(args) != 2 {
-			return fmt.Errorf("usage: github-device-auth device <client-id>")
-		}
-		value, err = deviceauth.RequestDeviceCode(ctx, args[1])
-	case "poll":
-		if len(args) != 3 {
-			return fmt.Errorf("usage: github-device-auth poll <client-id> <device-code>")
-		}
-		value, err = deviceauth.PollForToken(ctx, args[1], args[2], 5*time.Second)
 	case "refresh":
-		if len(args) != 3 && len(args) != 4 {
-			return fmt.Errorf("usage: github-device-auth refresh <client-id> <refresh-token> [client-secret]")
+		if len(args) != 3 {
+			return fmt.Errorf("usage: github-device-auth refresh <client-id> <refresh-token>")
 		}
-		secret := ""
-		if len(args) == 4 {
-			secret = args[3]
-		}
-		value, err = deviceauth.RefreshAccessToken(ctx, args[1], secret, args[2])
+		value, err = deviceauth.RefreshAccessToken(ctx, args[1], "", args[2])
 	default:
 		return fmt.Errorf("unknown command %q", args[0])
 	}
