@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strings"
@@ -54,17 +55,21 @@ func RefreshAccessToken(
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf(
-			"github token refresh returned HTTP %d",
-			resp.StatusCode,
-		)
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
 	}
 
 	var result TokenResponse
-
-	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+	if err := json.Unmarshal(body, &result); err != nil {
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("github token refresh returned HTTP %d", resp.StatusCode)
+		}
 		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK && result.Error == "" {
+		return nil, fmt.Errorf("github token refresh returned HTTP %d", resp.StatusCode)
 	}
 
 	switch result.Error {
