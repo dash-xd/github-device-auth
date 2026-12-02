@@ -90,9 +90,9 @@ func RefreshAccessToken(
 		)
 	}
 
-	if result.AccessToken == "" {
+	if result.AccessToken == "" || result.RefreshToken == "" {
 		return nil, errors.New(
-			"github returned success without an access token",
+			"github returned success without an access and refresh token pair",
 		)
 	}
 
